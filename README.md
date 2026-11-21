@@ -209,6 +209,10 @@ tillämpas före slutlig uppdatering. Skissen uppdateras även vid fallbyte och
 eller figurinnehåll hämtas aldrig från sparade fall. Vanliga värdefel visas
 vid skissen utan att blockera beräkning. Figurer sparas inte i state.
 
+Vid tabellindata kan figuren även ange `tables` med tabellfältens namn.
+Renderaren får då tabellernas `outputs` i samma format som i `px`.
+Figuren uppdateras när en tabellcell ändras eller en rad läggs till eller tas bort.
+
 Avsnitt utan fält kan innehålla enbart en figur och kan fällas ihop som övriga
 avsnitt. `figure["full_width"]=True` placerar figuren ovanför innehållet över
 hela bredden; detta är också standard när avsnittet saknar fält/underavsnitt.

@@ -364,7 +364,7 @@ class CalcBlock:
             return ""
 
         formatted = "".join(
-            "^{" + value + "}" if exponent else r"\mathrm{" + value + "}"
+            "^{" + value + "}" if exponent else r"\mathrm{" + value.replace("%", r"\%") + "}"
             for exponent, value in self._unit_parts(str(unit))
         )
         return r"\tiny{[" + formatted + "]} "

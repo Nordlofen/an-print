@@ -709,6 +709,9 @@ class Panel:
                     raise ValueError(f"Okänt fält för dynamisk figur: {field!r}.")
                 self._field_widgets[field].observe(
                     lambda _change, record=record: self._refresh_dynamic_figure(record), names="value")
+            for name in spec.get("tables", []):
+                if name not in self._table_widgets:
+                    raise ValueError(f"Okänd tabell för dynamisk figur: {name!r}.")
             self._refresh_dynamic_figure(record)
 
     def _refresh_dynamic_figure(self, record):
@@ -716,6 +719,8 @@ class Panel:
             return
         spec = record["spec"]
         values = {name: self._field_widgets[name].value for name in spec.get("fields", [])}
+        for name in spec.get("tables", []):
+            values.update(self._table_widgets[name].values())
         try:
             drawing = record["render"](values)
         except (ValueError, TypeError, ArithmeticError) as exc:
@@ -738,7 +743,9 @@ class Panel:
                 if scalar_fields:
                     self._add_scalar_field_group(rows, scalar_fields, columns)
                     scalar_fields = []
-                table = _TableInput(self._widgets, field, self._initial_values.get(field["name"]), on_change=self._mark_dirty)
+                name = field["name"]
+                table = _TableInput(self._widgets, field, self._initial_values.get(name),
+                                    on_change=lambda name=name: self._table_changed(name))
                 self._table_widgets[field["name"]] = table
                 rows.append(table.widget)
             else:
@@ -1055,6 +1062,12 @@ class Panel:
         if not self._suspend_case_observer:
             self._set_case_status("Osparat")
 
+    def _table_changed(self, name):
+        self._mark_dirty()
+        for record in self._figure_records:
+            if "render" in record and name in record["spec"].get("tables", []):
+                self._refresh_dynamic_figure(record)
+
     def _on_calculate_clicked(self, _button):
         self._output.clear_output()
         with self._output:
@@ -1265,10 +1278,11 @@ class _TableInput:
         return f"{label} [{unit}]" if unit else label
 
     def _column_header(self, column):
-        symbol = column.get("symbol") or column.get("latex") or column.get("name", "")
+        symbol = column.get("symbol", column.get("latex", column.get("name", "")))
         label = html.escape(column.get("label", column["name"]))
         unit = html.escape(column.get("unit", ""))
-        return f"<span>{label}</span><br><span>{symbol} [{unit}]</span>" if unit else f"<span>{label}</span><br><span>{symbol}</span>"
+        meta = " ".join(part for part in (symbol, f"[{unit}]" if unit else "") if part)
+        return f"<span>{label}</span>" + (f"<br><span>{meta}</span>" if meta else "")
 
     def _make_column_widget(self, column, default):
         control = self._create_column_widget(column, default)
