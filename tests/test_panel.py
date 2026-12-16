@@ -179,6 +179,26 @@ class TestPanel(unittest.TestCase):
     def _field_rows(self, panel):
         return panel._scalar_field_groups[0]["box"].children
 
+    def test_tooltip_pa_etikett(self):
+        from an_print import Panel
+
+        def funktion(px):
+            return {}
+
+        funktion.panel_schema = {"px": ["a", "b"], "fields": [
+            {"name": "a", "label": "Area", "type": "float", "default": 1,
+             "tooltip": 'Välj "a" < 10\nSe snittet.', "tooltip_svg": "<svg><title>Snitt</title></svg>"},
+            {"name": "b", "type": "float", "default": 2},
+        ]}
+        panel = Panel(funktion)
+        a, b = self._field_rows(panel)
+        self.assertIn('role="tooltip"', a.children[0].value)
+        self.assertIn("<svg><title>Snitt</title></svg>", a.children[0].value)
+        self.assertIn('tabindex="0"', a.children[0].value)
+        self.assertIn('Välj &quot;a&quot; &lt; 10\nSe snittet.', a.children[0].value)
+        self.assertNotIn("anp-hint", b.children[0].value)
+        self.assertEqual(panel.to_px(), [1, 2])
+
     def test_bygger_px_for_allmanna_barighetsekvationen(self):
         from an_calcs.geo import allmanna_barighetsekvationen
         from an_print import Panel

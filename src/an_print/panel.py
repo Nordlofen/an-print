@@ -951,6 +951,12 @@ class Panel:
 
     def _field_label_html(self, field):
         label = html.escape(field.get("display_label", field.get("label", field["name"])))
+        if field.get("tooltip"):
+            tip = html.escape(field["tooltip"])
+            # Like symbol and help_html, the optional graphic is trusted schema markup.
+            graphic = field.get("tooltip_svg", "")
+            label = (f'<span class="anp-hint" tabindex="0" aria-description="{tip}">{label}'
+                     f'<span class="anp-tooltip" role="tooltip">{graphic}{tip}</span></span>')
         return f'<div class="anp-field-label">{label}</div>'
 
     def _field_symbol(self, field):

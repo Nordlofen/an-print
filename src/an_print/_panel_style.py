@@ -40,6 +40,23 @@ PANEL_CSS = """
 .anp-panel .anp-span-3 { grid-column: 1 / -1; }
 .anp-panel .anp-field { width: 100%; min-width: 0; gap: 4px; }
 .anp-panel .anp-field-label { font-size: 12px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
+.anp-panel .anp-hint {
+    cursor: help; text-decoration: underline dotted var(--anp-muted);
+    text-underline-offset: 3px;
+}
+.anp-panel .anp-hint:focus-visible { outline: 2px solid var(--anp-focus); }
+.anp-panel :is(.widget-box, .widget-html, .widget-html-content):has(.anp-hint:is(:hover, :focus)) { overflow: visible; }
+.anp-panel .anp-field > .widget-html:has(.anp-hint) { position: static; }
+.anp-panel .anp-field:has(.anp-hint) { position: relative; }
+.anp-panel .anp-field:has(.anp-hint:is(:hover, :focus)) { z-index: 3; }
+.anp-panel .anp-tooltip {
+    display: none; position: absolute; left: 0; bottom: 100%; width: 100%; max-width: 225px;
+    background: var(--anp-action); color: var(--anp-on-action);
+    font: 400 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 5px 8px; border-radius: 4px; white-space: pre-line; cursor: text;
+}
+.anp-panel .anp-hint:is(:hover, :focus) .anp-tooltip { display: block; }
+.anp-panel .anp-tooltip > svg { display: block; width: 100%; height: auto; margin: 2px 0 5px; }
 .anp-panel .anp-field-meta { min-height: 18px; font-size: 12px; line-height: 1.5; color: var(--anp-muted); }
 .anp-panel .anp-field-meta:empty { display: none; }
 .anp-panel .anp-field-help { font-size: 12px; line-height: 1.5; color: var(--anp-muted); white-space: normal; overflow-wrap: anywhere; }

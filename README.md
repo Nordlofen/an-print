@@ -183,6 +183,12 @@ sin tidigare layout och bredd. Figurer ingår inte i `px`, sparade fall eller
 beräkningsresultat.
 
 Fält kan ange `help` med en kort hjälptext som visas under inmatningen. Texten radbryts och behandlas som vanlig text, inte HTML.
+
+Ange `tooltip` på ett vanligt inmatningsfält för en punktunderstruken
+etikett med hjälp vid hovring eller tangentbordsfokus. Texten är ren text,
+med stöd för radbrytningar. Viktiga villkor bör fortfarande stå i `help`.
+En liten principskiss kan läggas ovanför texten med `tooltip_svg`. Använd
+endast betrodd SVG från schemat, aldrig HTML eller SVG från användarindata.
 För formatering, exempelvis index, kan schemat ange `help_html` som används framför `help`. Behåll gärna `help` som textalternativ för äldre panelversioner.
 
 `help_check={"validator": "paket.modul:kontroll", "fields": ["l", "h"]}`
