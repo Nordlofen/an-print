@@ -21,6 +21,9 @@ class TestCalcBlock(unittest.TestCase):
         for block in ("ID", "DR", "EKV"):
             render = getattr(cb, block)
             render(etikett=True)
+            titel = "Ekvationer" if block == "EKV" else "Data"
+            self.assertIn(r"{\large \textbf{" + titel + "}}", cb.latex)
+            self.assertEqual(cb.latex.count(r"\large"), 1)
             self.assertEqual(cb.latex.count(r"\hline"), 2)
             self.assertEqual(cb.latex.count(r"\textbf{A \& B}"), 1)
             self.assertEqual(cb.latex.count("Enhet"), 3)
@@ -43,6 +46,10 @@ class TestCalcBlock(unittest.TestCase):
         self.assertIn("A &lt; B", cb.html_sr)
         self.assertIn(r"101 \%", cb.latex_sr)
         self.assertIn(r"A \& B", cb.latex_sr)
+        self.assertNotIn(r"\large", cb.latex_sr)
+        cb.details["indata"] = {"items": [{"grupp": "Material"}]}
+        cb.SR()
+        self.assertIn(r"{\large \textbf{Kontroller}}", cb.latex_sr)
 
     def test_resultattabell_med_latex_i_notebook(self):
         table = {"headers": ["Kontroll", "Andel"], "rows": [["Drag", "85 %"]],

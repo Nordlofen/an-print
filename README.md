@@ -42,6 +42,8 @@ avsnitt ger ingen rubrik eller tom tabell i LaTeX/HTML.
 Ange `"grupp": "Undre nod"` på sammanhängande poster i indata, delresultat
 eller ekvationer för att visa en linje och en gemensam underrubrik.
 Rubriken upprepas om gruppen fortsätter i nästa kolumn.
+I grupperade rapporter visas huvudrubrikerna i LaTeX en storlek större
+än underrubrikerna, även för slutresultatet.
 
 Med `slutresultat["table"]` kan en funktion visa en kompakt översikt i
 `SR()`. Ange `headers`, `rows` och eventuellt `notes` som ren text.

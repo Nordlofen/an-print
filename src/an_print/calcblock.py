@@ -698,8 +698,16 @@ class CalcBlock:
                 'padding-top:.35em;margin:.7em 0 .35em;break-after:avoid">'
                 + self._escape_html(grupp) + '</h4>')
 
+    def _latex_huvudrubrik(self, titel):
+        """Ge alla huvudrubriker samma nivå när rapporten har grupprubriker."""
+        rubrik = r"\textbf{" + titel + "}"
+        if any(item.get("grupp") for key in ("indata", "delresultat", "ekvationer", "slutresultat")
+               for item in self.details.get(key, {}).get("items", [])):
+            return r"{\large " + rubrik + "}"
+        return rubrik
+
     def _latex_tabell(self, titel, kolumner, colspec, celler):
-        rubrik = r"\textbf{" + titel + r"}\\"
+        rubrik = self._latex_huvudrubrik(titel) + r"\\"
         if not any(item.get("grupp") for kolumn in kolumner for item in kolumn):
             from itertools import zip_longest
 
@@ -833,7 +841,7 @@ class CalcBlock:
         if not section["items"]:
             return ""
         lines = [r"$", r"\begin{aligned}"]
-        lines.append(r"& \textbf{" + self._escape_text(section["title"]) + r"} \\[0.4em]")
+        lines.append("& " + self._latex_huvudrubrik(self._escape_text(section["title"])) + r" \\[0.4em]")
 
         for index, item in enumerate(section["items"]):
             rubrik = self._escape_text(item.get("rubrik", ""))
@@ -1092,7 +1100,7 @@ class CalcBlock:
         table = section["table"]
         headers = table["headers"]
         title = section["title"]
-        latex = [r"$\begin{array}{l}", r"\textbf{" + self._escape_text(title) + r"}\\"]
+        latex = [r"$\begin{array}{l}", self._latex_huvudrubrik(self._escape_text(title)) + r"\\"]
         math_rows = table.get("latex_rows")
         if math_rows:
             if len(math_rows) != len(table["rows"]) or any(len(row) != len(math_rows[0]) for row in math_rows):
