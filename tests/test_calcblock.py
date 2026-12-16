@@ -1,6 +1,7 @@
 import pathlib
 import sys
 import unittest
+from unittest.mock import patch
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -21,6 +22,20 @@ class TestCalcBlock(unittest.TestCase):
         self.assertIn("A &lt; B", cb.html_sr)
         self.assertIn(r"101 \%", cb.latex_sr)
         self.assertIn(r"A \& B", cb.latex_sr)
+
+    def test_resultattabell_med_latex_i_notebook(self):
+        table = {"headers": ["Kontroll", "Andel"], "rows": [["Drag", "85 %"]],
+                 "latex_rows": [[r"\text{Drag}", r"\eta = 85\,\%"]]}
+        cb = CalcBlock({"slutresultat": {"title": "Kontroller", "items": [], "table": table}})
+        with patch.object(cb, "_visa") as visa:
+            cb.SR(visa=True)
+            visa.assert_called_once_with(cb.latex_sr)
+        self.assertIn(r"\eta = 85\,\%", cb.latex_sr)
+        self.assertIn("85 %", cb.html_sr)
+        self.assertNotIn(r"\eta", cb.html_sr)
+        table["latex_rows"].append(["x"])
+        with self.assertRaises(ValueError):
+            cb.SR()
 
     def test_valbar_potensform_med_decimalstyrning(self):
         cb = CalcBlock({})

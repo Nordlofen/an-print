@@ -1076,8 +1076,15 @@ class CalcBlock:
         table = section["table"]
         headers = table["headers"]
         title = section["title"]
-        latex = [r"$\begin{array}{l}", r"\textbf{" + self._escape_text(title) + r"}\\",
-                 self._array_start("l" + "r" * (len(headers) - 2) + "l")]
+        latex = [r"$\begin{array}{l}", r"\textbf{" + self._escape_text(title) + r"}\\"]
+        math_rows = table.get("latex_rows")
+        if math_rows:
+            if len(math_rows) != len(table["rows"]) or any(len(row) != len(math_rows[0]) for row in math_rows):
+                raise ValueError("Ange en LaTeX-rad per kontroll med lika många kolumner.")
+            latex.append(self._array_start("l" * len(math_rows[0])))
+            latex.extend(" & ".join(row) + r"\\" for row in math_rows)
+        else:
+            latex.append(self._array_start("l" + "r" * (len(headers) - 2) + "l"))
         html = ['<section style="overflow-x:auto">',
                 f'<h3>{self._escape_html(title)}</h3>',
                 '<table style="border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums">']
@@ -1085,8 +1092,9 @@ class CalcBlock:
             if len(row) != len(headers):
                 raise ValueError("Fel antal kolumner i resultattabellen.")
             tag = "th" if i == 0 else "td"
-            command = r"\textbf" if i == 0 else r"\text"
-            latex.append(" & ".join(command + "{" + self._escape_text(cell) + "}" for cell in row) + r"\\")
+            if not math_rows:
+                command = r"\textbf" if i == 0 else r"\text"
+                latex.append(" & ".join(command + "{" + self._escape_text(cell) + "}" for cell in row) + r"\\")
             alert = i > 0 and i - 1 in table.get("highlight", [])
             html.append('<tr style="font-weight:600;background-color:rgba(207,75,47,.13)">' if alert else "<tr>")
             for j, cell in enumerate(row):
@@ -1125,7 +1133,9 @@ class CalcBlock:
         if self.details["slutresultat"].get("table") and decimals is None:
             self.latex_sr, self.html_sr = self._result_table(self.details["slutresultat"])
             self.latex = self.latex_sr
-            if visa:
+            if visa and self.details["slutresultat"]["table"].get("latex_rows"):
+                self._visa(self.latex_sr)
+            elif visa:
                 from IPython.display import HTML, display
                 display(HTML(self.html_sr))
             return

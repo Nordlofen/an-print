@@ -43,6 +43,9 @@ Med `slutresultat["table"]` kan en funktion visa en kompakt översikt i
 `SR()`. Ange `headers`, `rows` och eventuellt `notes` som ren text.
 Tabellen har fasta kolumner och visar samma rader i HTML och LaTeX.
 Ange eventuellt `highlight` som nollbaserade radindex för framhävning i HTML.
+Med `latex_rows` i tabellen används LaTeX i notebooken och vid LaTeX-export.
+Ange en lista med betrodda LaTeX-celler per kontroll, utan rubrikrad.
+HTML-exporten använder fortfarande tabellens vanliga textrader.
 `SR(decimals={})` visar i stället de individuella posterna i `items`.
 
 En numerisk datapost kan ange `"format": "scientific"` och `"decimals": 2`
