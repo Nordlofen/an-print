@@ -685,6 +685,52 @@ class CalcBlock:
         """
         return r"\begin{array}{" + colspec + "}"
 
+    @staticmethod
+    def _grupprader(kolumn):
+        """Upprepa rubriken om gruppen fortsätter i nästa kolumn."""
+        for i, item in enumerate(kolumn):
+            grupp = item.get("grupp")
+            ny = grupp and (i == 0 or grupp != kolumn[i - 1].get("grupp"))
+            yield grupp if ny else None, item
+
+    def _html_grupprubrik(self, grupp):
+        return ('<h4 class="anp-grupp" style="border-top:1px solid #aeb6bf;'
+                'padding-top:.35em;margin:.7em 0 .35em;break-after:avoid">'
+                + self._escape_html(grupp) + '</h4>')
+
+    def _latex_tabell(self, titel, kolumner, colspec, celler):
+        rubrik = r"\textbf{" + titel + r"}\\"
+        if not any(item.get("grupp") for kolumn in kolumner for item in kolumn):
+            from itertools import zip_longest
+
+            rader = [rubrik, self._array_start(colspec * len(kolumner))]
+            for rad in zip_longest(*kolumner):
+                innehall = []
+                for item in rad:
+                    innehall.extend(celler(item) if item is not None else [""] * len(colspec))
+                rader.append(" & ".join(innehall) + r"\\")
+            rader.append(r"\end{array}")
+            return "\n".join(rader)
+
+        # Egen array per kolumn så att linjer inte skär genom en annan grupp.
+        delar = []
+        for kolumn in kolumner:
+            rader = [self._array_start(colspec)]
+            for grupp, item in self._grupprader(kolumn):
+                if grupp:
+                    if len(rader) > 1:
+                        rader[-1] += "[0.4em]"
+                    rader.append(r"\hline")
+                    text = r"\textbf{" + self._escape_text(grupp) + "}"
+                    # I en ensam kolumn ska rubriken inte flytta likhetstecknen.
+                    if len(kolumner) == 1:
+                        text = r"\rlap{" + text + "}"
+                    rader.append(r"\rule{0pt}{1.2em}" + text + r"\\[0.2em]")
+                rader.append(" & ".join(celler(item)) + r"\\")
+            rader.append(r"\end{array}")
+            delar.append("\n".join(rader))
+        return rubrik + "\n" + r"\qquad ".join(delar)
+
     def _build_section_block(self, section, etikett=False, decimals=None, rader=None):
         """
         Bygger ett LaTeX-block för en sektion som innehåller dataposter.
@@ -714,29 +760,13 @@ class CalcBlock:
 
         lines = [r"$"]
         lines.append(self._array_start("l"))
-        lines.append(r"\textbf{" + section["title"] + r"}\\")
-        colspec = "lcl" * len(kolumner)
-        lines.append(self._array_start(colspec))
+        def celler(item):
+            lhs = self._format_lhs(item)
+            rhs = self._format_value(item, decimals_override=decimals)
+            kommentar = self._format_etikett(item["etikett"]) if etikett and item.get("etikett") else ""
+            return [lhs, "" if item.get("show_equals") is False else "=", rhs, kommentar]
 
-        max_rader = max(len(kolumn) for kolumn in kolumner)
-        for radindex in range(max_rader):
-            radceller = []
-            for kolumn in kolumner:
-                if radindex < len(kolumn):
-                    item = kolumn[radindex]
-                    lhs = self._format_lhs(item)
-                    rhs = self._format_value(item, decimals_override=decimals)
-                    kommentar = (
-                        self._format_etikett(item["etikett"])
-                        if etikett and item.get("etikett")
-                        else ""
-                    )
-                    radceller.extend([lhs, "" if item.get("show_equals") is False else "=", rhs, kommentar])
-                else:
-                    radceller.extend(["", "", "", ""])
-            lines.append(" & ".join(radceller) + r"\\")
-
-        lines.append(r"\end{array}")
+        lines.append(self._latex_tabell(section["title"], kolumner, "lcll", celler))
         lines.append(r"\end{array}")
         lines.append(r"$")
         return "\n".join(lines)
@@ -767,32 +797,14 @@ class CalcBlock:
 
         lines = [r"$"]
         lines.append(self._array_start("l"))
-        lines.append(r"\textbf{" + section["title"] + r"}\\")
-        colspec = "lcl" * len(kolumner)
-        lines.append(self._array_start(colspec))
+        def celler(item):
+            vanster, _, hoger = item["latex"].partition("=")
+            hoger = hoger.strip()
+            if etikett and item.get("etikett"):
+                hoger += r"\quad " + self._format_etikett(item["etikett"])
+            return [vanster.strip(), "=", hoger]
 
-        max_rader = max(len(kolumn) for kolumn in kolumner)
-        for radindex in range(max_rader):
-            radceller = []
-            for kolumn in kolumner:
-                if radindex < len(kolumn):
-                    item = kolumn[radindex]
-                    uttryck = item["latex"]
-                    if "=" in uttryck:
-                        vanster, hoger = uttryck.split("=", 1)
-                        vanster = vanster.strip()
-                        hoger = hoger.strip()
-                    else:
-                        vanster = uttryck
-                        hoger = ""
-                    if etikett and item.get("etikett"):
-                        hoger = hoger + r"\quad " + self._format_etikett(item["etikett"])
-                    radceller.extend([vanster, "=", hoger])
-                else:
-                    radceller.extend(["", "", ""])
-            lines.append(" & ".join(radceller) + r"\\")
-
-        lines.append(r"\end{array}")
+        lines.append(self._latex_tabell(section["title"], kolumner, "lcl", celler))
         for note in section.get("notes", []):
             lines.append(r"\\[0.6em]")
             note_lines = []
@@ -903,7 +915,9 @@ class CalcBlock:
 
         for kolumn in kolumner:
             parts.append('<div class="anp-data-block__column">')
-            for item in kolumn:
+            for grupp, item in self._grupprader(kolumn):
+                if grupp:
+                    parts.append(self._html_grupprubrik(grupp))
                 lhs = self._latex_to_html(item["latex"])
                 rhs = self._format_value_html(item, decimals_override=decimals)
                 lhs_class = "anp-data-block__lhs"
@@ -953,7 +967,9 @@ class CalcBlock:
 
         for kolumn in kolumner:
             parts.append('<div class="anp-eq-block__column">')
-            for item in kolumn:
+            for grupp, item in self._grupprader(kolumn):
+                if grupp:
+                    parts.append(self._html_grupprubrik(grupp))
                 uttryck = item["latex"]
                 if "=" in uttryck:
                     vanster, hoger = uttryck.split("=", 1)

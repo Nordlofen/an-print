@@ -11,6 +11,27 @@ from an_print.calcblock import CalcBlock
 
 
 class TestCalcBlock(unittest.TestCase):
+    def test_grupper_i_data_och_ekvationer(self):
+        data = {"title": "Data", "items": [
+            {"latex": key, "namn": key, "value": 3.14, "grupp": namn, "etikett": "Enhet"}
+            for key, namn in (("x", "A & B"), ("y", "A & B"), ("z", "C < D"))]}
+        ekv = {"title": "Ekvationer", "items": [
+            dict(item, latex=item["latex"] + "=a+b") for item in data["items"]]}
+        cb = CalcBlock({"indata": data, "delresultat": data, "ekvationer": ekv})
+        for block in ("ID", "DR", "EKV"):
+            render = getattr(cb, block)
+            render(etikett=True)
+            self.assertEqual(cb.latex.count(r"\hline"), 2)
+            self.assertEqual(cb.latex.count(r"\textbf{A \& B}"), 1)
+            self.assertEqual(cb.latex.count("Enhet"), 3)
+            html = getattr(cb, "html_" + block.lower())
+            self.assertEqual(html.count("anp-grupp"), 2)
+            self.assertIn("A &amp; B", html)
+            self.assertIn("C &lt; D", html)
+            render(rader=1)
+            self.assertEqual(cb.latex.count(r"\hline"), 3)
+            self.assertNotIn("Enhet", cb.latex)
+
     def test_resultattabell(self):
         cb = CalcBlock({"slutresultat": {"title": "Kontroller", "items": [], "table": {
             "headers": ["Kontroll", "Andel", "Status"],

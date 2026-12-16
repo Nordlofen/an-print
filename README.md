@@ -39,6 +39,10 @@ En datapost kan ange `show_equals=False` för en kontrollrad, exempelvis
 `l ≥ 1,2h` följt av `Uppfyllt`, utan ett extra likhetstecken. Tomma
 avsnitt ger ingen rubrik eller tom tabell i LaTeX/HTML.
 
+Ange `"grupp": "Undre nod"` på sammanhängande poster i indata, delresultat
+eller ekvationer för att visa en linje och en gemensam underrubrik.
+Rubriken upprepas om gruppen fortsätter i nästa kolumn.
+
 Med `slutresultat["table"]` kan en funktion visa en kompakt översikt i
 `SR()`. Ange `headers`, `rows` och eventuellt `notes` som ren text.
 Tabellen har fasta kolumner och visar samma rader i HTML och LaTeX.
