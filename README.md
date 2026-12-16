@@ -39,6 +39,12 @@ En datapost kan ange `show_equals=False` för en kontrollrad, exempelvis
 `l ≥ 1,2h` följt av `Uppfyllt`, utan ett extra likhetstecken. Tomma
 avsnitt ger ingen rubrik eller tom tabell i LaTeX/HTML.
 
+Med `slutresultat["table"]` kan en funktion visa en kompakt översikt i
+`SR()`. Ange `headers`, `rows` och eventuellt `notes` som ren text.
+Tabellen har fasta kolumner och visar samma rader i HTML och LaTeX.
+Ange eventuellt `highlight` som nollbaserade radindex för framhävning i HTML.
+`SR(decimals={})` visar i stället de individuella posterna i `items`.
+
 En numerisk datapost kan ange `"format": "scientific"` och `"decimals": 2`
 för tiopotensform med två decimaler i mantissan, exempelvis
 `8.20 · 10^4`. Det gäller både LaTeX och HTML; `value` behåller full precision.

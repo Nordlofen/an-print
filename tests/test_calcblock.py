@@ -10,6 +10,18 @@ from an_print.calcblock import CalcBlock
 
 
 class TestCalcBlock(unittest.TestCase):
+    def test_resultattabell(self):
+        cb = CalcBlock({"slutresultat": {"title": "Kontroller", "items": [], "table": {
+            "headers": ["Kontroll", "Andel", "Status"],
+            "rows": [["A & B", "101 %", "Ej OK"]],
+            "notes": ["A < B"],
+        }}})
+        cb.SR()
+        self.assertIn("A &amp; B", cb.html_sr)
+        self.assertIn("A &lt; B", cb.html_sr)
+        self.assertIn(r"101 \%", cb.latex_sr)
+        self.assertIn(r"A \& B", cb.latex_sr)
+
     def test_valbar_potensform_med_decimalstyrning(self):
         cb = CalcBlock({})
         item = {"namn": "k", "value": 81945.514, "unit": "kN/m^2/m", "format": "scientific", "decimals": 2}

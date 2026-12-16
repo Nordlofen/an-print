@@ -1071,6 +1071,38 @@ class CalcBlock:
         if visa:
             self._visa(self.latex_dr)
 
+    def _result_table(self, section):
+        """Kompakt översikt med samma textrader i notebook, HTML och LaTeX."""
+        table = section["table"]
+        headers = table["headers"]
+        title = section["title"]
+        latex = [r"$\begin{array}{l}", r"\textbf{" + self._escape_text(title) + r"}\\",
+                 self._array_start("l" + "r" * (len(headers) - 2) + "l")]
+        html = ['<section style="overflow-x:auto">',
+                f'<h3>{self._escape_html(title)}</h3>',
+                '<table style="border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums">']
+        for i, row in enumerate([headers, *table["rows"]]):
+            if len(row) != len(headers):
+                raise ValueError("Fel antal kolumner i resultattabellen.")
+            tag = "th" if i == 0 else "td"
+            command = r"\textbf" if i == 0 else r"\text"
+            latex.append(" & ".join(command + "{" + self._escape_text(cell) + "}" for cell in row) + r"\\")
+            alert = i > 0 and i - 1 in table.get("highlight", [])
+            html.append('<tr style="font-weight:600;background-color:rgba(207,75,47,.13)">' if alert else "<tr>")
+            for j, cell in enumerate(row):
+                align = "left" if j in (0, len(headers) - 1) else "right"
+                html.append(f'<{tag} style="padding:5px 10px;text-align:{align};border-bottom:1px solid #9996">'
+                            f'{self._escape_html(cell)}</{tag}>')
+            html.append("</tr>")
+        latex.append(r"\end{array}")
+        html.append("</table>")
+        for note in table.get("notes", []):
+            latex.append(r"\\ \text{" + self._escape_text(note) + "}")
+            html.append(f'<div style="margin-top:5px">{self._escape_html(note)}</div>')
+        latex.append(r"\end{array}$")
+        html.append("</section>")
+        return "\n".join(latex), "\n".join(html)
+
     def SR(self, visa=False, etikett=False, decimals=None, rader=None):
         """
         Förbereder LaTeX-block för slutresultat.
@@ -1090,6 +1122,13 @@ class CalcBlock:
                 Maximalt antal rader per intern kolumn. Om ``None`` används
                 en enda kolumn utan maxtak.
         """
+        if self.details["slutresultat"].get("table") and decimals is None:
+            self.latex_sr, self.html_sr = self._result_table(self.details["slutresultat"])
+            self.latex = self.latex_sr
+            if visa:
+                from IPython.display import HTML, display
+                display(HTML(self.html_sr))
+            return
         self.latex_sr = self._build_section_block(
             self.details["slutresultat"], etikett=etikett, decimals=decimals, rader=rader
         )
