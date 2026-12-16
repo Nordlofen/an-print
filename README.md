@@ -143,6 +143,11 @@ fältets standardvärde eller listans första alternativ.
 bevaras vid sparande trots att de inte längre finns i formuläret. De läggs
 inte till i beräkningsindata. Detta används för äldre lastvärden i Bäddmodul.
 
+Om äldre värden behöver räknas om kan beräkningsfunktionen ange
+`funktion.panel_migrate_values`. Den tar emot en kopia av fältvärdena
+vid inläsning och returnerar uppdaterade värden, inklusive visningsval.
+Inläsningen skriver inte om den sparade filen.
+
 Alla paneler använder samma formgivning med etiketter över fälten, anpassningsbara
 kolumnbredder och en separat, fullbred yta för beräkningsresultaten. Befintliga
 `Panel(funktion, key=...)`-anrop och sparade JSON-fall fungerar som tidigare.

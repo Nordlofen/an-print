@@ -548,6 +548,20 @@ class TestPanel(unittest.TestCase):
 
         self.assertEqual(panel2._field_widgets["a"].value, 9.0)
 
+    def test_migrera_sparade_varden_vid_inlasning(self):
+        from an_print import Panel
+
+        def funktion(px):
+            return px
+
+        funktion.panel_schema = {"px": ["a"], "fields": [
+            {"name": "a", "type": "float", "default": 2.0}]}
+        funktion.panel_migrate_values = lambda v: {"a": v.pop("old")} if "old" in v else v
+        panel = Panel(funktion)
+        Panel._LAST_VALUES[panel._last_key] = {"old": 17}
+        self.assertEqual(Panel(funktion).to_px(), [17])
+        self.assertEqual(Panel._LAST_VALUES[panel._last_key], {"old": 17})
+
     def test_key_separerar_state_for_samma_funktion(self):
         from an_print import Panel
 

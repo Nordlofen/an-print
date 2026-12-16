@@ -205,6 +205,9 @@ class Panel:
         values = {}
         values.update(self._read_persisted_values().get(key, {}))
         values.update(self._LAST_VALUES.get(key, {}))
+        migrate = getattr(self.funktion, "panel_migrate_values", None)
+        if values and migrate is not None:
+            return migrate(values)
         return values
 
     def _last_key_for_function(self):
