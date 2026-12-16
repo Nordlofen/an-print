@@ -216,6 +216,14 @@ kan färga hjälptexten röd om en ren kontrollfunktion returnerar False.
 Kontrollen får en dictionary med de angivna fältvärdena och körs direkt
 vid ändringar och återläsning. Validatorn är betrodd lokal paketkod;
 beräkningsfunktionen ansvarar fortfarande för sin egen validering.
+Validatorn kan också returnera `(ok, text)` för att uppdatera hjälptexten
+med aktuella värden. Texten visas som ren text. Med `continuous_update=True`
+på ett flyttals- eller heltalsfält uppdateras värdet redan under inmatning.
+
+Ange `readonly=True` för ett fast värde enligt `default`, eller
+`computed={"calculator": "paket.modul:funktion", "fields": ["h", "m"]}`
+för ett låst fält som beräknas av betrodd lokal kod. Funktionen tar en
+dictionary med fältvärdena och körs även vid återläsning av ett sparat fall.
 
 En figur kan även använda en lokal renderare i stället för en bildresurs:
 

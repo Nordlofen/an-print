@@ -763,6 +763,8 @@ class Panel:
     def _setup_field_rules(self):
         controllers = set()
         for field in self.schema.get("fields", []):
+            if field.get("computed"):
+                controllers.update(field["computed"]["fields"])
             for key in ("fixed_if", "presentation_if", "options_if"):
                 if field.get(key):
                     controllers.update(self._visible_if_controller_names(field[key]))
@@ -793,6 +795,14 @@ class Panel:
                 widget = self._field_widgets.get(name)
                 if widget is None:
                     continue
+                if spec := field.get("computed"):
+                    module, func = spec["calculator"].split(":", 1)
+                    values = {k: self._field_widgets[k].value for k in spec["fields"]}
+                    widget.value = getattr(import_module(module), func)(values)
+                    widget.disabled = True
+                elif field.get("readonly"):
+                    widget.value = field["default"]
+                    widget.disabled = True
                 if field.get("options_if"):
                     self._set_choice_options(widget, field, widget.value)
                 fixed = field.get("fixed_if")
@@ -854,7 +864,13 @@ class Panel:
 
     def _refresh_help_check(self, record):
         values = {name: self._field_widgets[name].value for name in record["spec"]["fields"]}
-        if record["validate"](values):
+        valid = record["validate"](values)
+        if isinstance(valid, tuple):
+            valid, message = valid
+            record["widget"].value = (
+                f'<div class="anp-field-help" role="status">{html.escape(message)}</div>'
+            )
+        if valid:
             record["widget"].remove_class("anp-help-error")
         else:
             record["widget"].add_class("anp-help-error")
@@ -1010,6 +1026,7 @@ class Panel:
         if field_type == "float":
             return widgets.FloatText(
                 value=float(default or 0.0),
+                continuous_update=field.get("continuous_update", False),
                 description=description,
                 layout=self._input_layout,
                 style=self._style,
@@ -1017,6 +1034,7 @@ class Panel:
         if field_type == "int":
             return widgets.IntText(
                 value=int(default or 0),
+                continuous_update=field.get("continuous_update", False),
                 description=description,
                 layout=self._input_layout,
                 style=self._style,

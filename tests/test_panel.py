@@ -146,6 +146,10 @@ class FakeWidgets(types.SimpleNamespace):
         )
 
 
+def _dubbel(v):
+    return 2 * v["a"]
+
+
 class TestPanel(unittest.TestCase):
     def setUp(self):
         self._old_ipywidgets = sys.modules.get("ipywidgets")
@@ -178,6 +182,51 @@ class TestPanel(unittest.TestCase):
 
     def _field_rows(self, panel):
         return panel._scalar_field_groups[0]["box"].children
+
+    def test_beraknat_och_fast_falt(self):
+        from an_print import Panel
+
+        def funktion(px):
+            return {}
+
+        funktion.panel_schema = {"px": ["a", "b", "c"], "fields": [
+            {"name": "a", "type": "int", "default": 1, "continuous_update": True},
+            {"name": "b", "type": "float", "default": 0,
+             "computed": {"calculator": f"{__name__}:_dubbel", "fields": ["a"]}},
+            {"name": "c", "type": "float", "default": 100, "readonly": True},
+        ]}
+        panel = Panel(funktion)
+        w = panel._field_widgets
+        self.assertTrue(w["b"].disabled and w["c"].disabled)
+        self.assertTrue(w["a"].kwargs["continuous_update"])
+        self.assertEqual(w["b"].value, 2)
+        w["a"].set_value(3)
+        self.assertEqual(w["b"].value, 6)
+        panel._apply_values({"a": 4, "b": 77, "c": 70})
+        self.assertEqual(panel.to_px(), [4, 8, 100])
+
+    def test_dynamisk_hjalptext(self):
+        from an_print import Panel
+
+        def funktion(px):
+            return {}
+
+        funktion.panel_schema = {"px": ["a"], "fields": [
+            {"name": "a", "label": "Mått", "type": "float", "default": 1,
+             "continuous_update": True, "help": "Mått",
+             "help_check": {"validator": "builtins:bool", "fields": ["a"]}},
+        ]}
+        panel = Panel(funktion)
+        record = panel._help_checks[0]
+        record["validate"] = lambda v: (v["a"] >= 2, f'{v["a"]} <test>')
+        control = panel._field_widgets["a"]
+        self.assertTrue(control.kwargs["continuous_update"])
+        control.set_value(1)
+        self.assertIn("1 &lt;test&gt;", record["widget"].value)
+        self.assertIn("anp-help-error", record["widget"]._dom_classes)
+        control.set_value(2)
+        self.assertIn("2 &lt;test&gt;", record["widget"].value)
+        self.assertNotIn("anp-help-error", record["widget"]._dom_classes)
 
     def test_tooltip_pa_etikett(self):
         from an_print import Panel
